@@ -1,5 +1,707 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Operation Whiteout: Word Rescue</title><style>
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#354478,#1A234F 75%);color:#edf6ff;font:16px system-ui,sans-serif;min-height:100vh}main{max-width:650px;margin:auto;padding:24px 16px 50px;text-align:center}h1{font-size:clamp(30px,6vw,48px);margin:8px 0}h2{margin:12px 0}p{line-height:1.5}button,input{font:inherit}button{cursor:pointer;color:inherit;background:#243d54;border:1px solid #55758c;border-radius:8px;padding:10px;font-weight:700}button:hover{filter:brightness(1.25)}button:focus-visible,input:focus-visible{outline:3px solid #9fe9ff}button:disabled{opacity:.5;cursor:default}.panel{background:#1A234F;border:1px solid #46647c;border-radius:18px;padding:18px;margin:16px 0}.stats{display:flex;justify-content:space-around;gap:8px;font-variant-numeric:tabular-nums}.stats b{display:block;font-size:22px}.muted{color:#bfd3e3}.board{display:grid;gap:6px;justify-content:center;margin:18px auto}.line{display:flex;gap:6px}.tile{width:clamp(35px,9vw,52px);height:clamp(38px,9vw,52px);display:grid;place-items:center;border:2px solid #52697c;border-radius:5px;font-size:25px;font-weight:800}.correct{background:#22B893!important;border-color:#22B893!important}.present{background:#F6842C!important;border-color:#F6842C!important}.absent{background:#344253!important;border-color:#526071!important}.keyboard{display:grid;gap:5px}.keys{display:flex;justify-content:center;gap:4px}.keys button{padding:11px 0;flex:1;max-width:48px;min-width:0}.keys .wide{max-width:74px;flex:1.5;font-size:12px}.legend{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;font-size:13px}.legend span{padding:5px 9px;border-radius:5px}.actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}.primary{background:#22B893;border-color:#22B893}.hidden{display:none!important}#message{min-height:24px;color:#ffe0a0}#snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1}.flake{position:absolute;top:-20px;animation:fall linear infinite;color:#d8f4ff;opacity:.6}@keyframes fall{to{transform:translateY(110vh)}}@media(prefers-reduced-motion:reduce){.flake{animation:none;display:none}}#resultText{white-space:pre-wrap;text-align:left;background:#0a1525;padding:14px;border-radius:8px;overflow-wrap:anywhere}.big{font-size:56px}input{width:100%;padding:12px;border-radius:8px;border:1px solid #60788c;background:#091426;color:white}small{display:block;margin-top:8px}.correct,.present,.primary{color:#1A234F!important}.team-rules{text-align:left;line-height:1.55;background:#273360;padding:16px;border-radius:12px;border-left:4px solid #F6842C}.team-rules h3{margin:0 0 8px;color:#22B893}.team-rules li{margin:8px 0}.team-rules ol,.team-rules ul{padding-left:22px}#finish h2{color:#22B893}h1{color:#fff}.muted{color:#d4e1fa}</style></head><body><div id="snow" aria-hidden="true"></div><main><div class="muted">KWS • WINTER SYMPOSIUM • WORD RESCUE</div><h1>❄ Operation: Whiteout</h1><p>Crack five secret words to restore the station's emergency signal.</p><section id="intro" class="panel"><h2>Your mission</h2><p>Every mission draws five different winter-related words from a shared pool. You have six guesses per word. Green means correct letter and position, orange means correct letter in the wrong position, and gray means no remaining match.</p><p>Use your keyboard or the on-screen keys. A hint is available for each word. All five words must be solved to win; missed words can be retried with a new word.</p><div class="team-rules"><h3>Choose your Typer</h3><p><b>Typer:</b> One person opens the game, shares their screen in Zoom, and enters the team's agreed-upon guesses. When the mission is complete, the Typer copies or screenshots the results and shares them in the main Zoom chat.</p><p>Everyone else helps solve the words. No other assigned roles are needed!</p><h3>Mission rules</h3><ol><li>Choose a team name and one Typer before pressing Start.</li><li>Discuss every guess together. The Typer submits only after the team agrees.</li><li>No search engines, AI, word solvers, or outside help. Built-in hints are allowed.</li><li>Solve all five signals. If you run out of guesses, a new word replaces the missed one.</li><li>When you win, share your results in Zoom. Fastest completion wins; fewer guesses, then fewer hints break equal-time ties.</li></ol></div><p></p><label for="player">Team name</label><input id="player" required maxlength="35" placeholder="Snow Squad"><p><button class="primary" id="start">Start mission</button></p><small>One game per team • No login • Suggested play time: 15–25 minutes</small></section><section id="game" class="hidden"><div class="panel stats"><div><span class="muted">Restored</span><b id="progress">0 / 5</b></div><div><span class="muted">Elapsed</span><b id="clock">00:00</b></div><div><span class="muted">Hints</span><b id="hintCount">0</b></div></div><h2 id="roundTitle"></h2><div class="legend"><span class="correct">✓ Exact</span><span class="present">↔ Elsewhere</span><span class="absent">– No match</span></div><div id="board" class="board" aria-label="Guess grid"></div><div id="message" role="status" aria-live="polite"></div><div id="keyboard" class="keyboard"></div><p class="actions"><button id="hint">Reveal clue</button><button id="next" class="primary hidden">Continue mission</button></p><p id="clue" class="muted" aria-live="polite"></p><small>Any five-letter A–Z guess is accepted; there is no dictionary requirement.</small></section><section id="finish" class="panel hidden"><div class="big">🏆</div><h2>MISSION COMPLETE!</h2><p>Emergency signal restored. Your team has escaped the whiteout!</p><div class="stats"><div>Time<b id="finalTime"></b></div><div>Words<b>5 / 5</b></div><div>Hints<b id="finalHints"></b></div></div><p id="resultText"></p><div class="actions"><button id="copy" class="primary">Copy results</button><button id="again">New randomized mission</button></div><p id="copyStatus" role="status"></p><small>Screenshot this screen or share your results in Zoom. Results are self-reported, not centrally recorded.</small></section></main><script>
-const $=id=>document.getElementById(id);const words=[['FROST','Ice crystals on a cold surface'],['SLEET','Ice pellets that fall from clouds'],['FLAKE','A single small piece of snow'],['CHILL','A sensation of cold'],['SCARF','Wrap this around your neck'],['GLOVE','Keeps each finger covered'],['BOOTS','Footwear for snowy trails'],['COCOA','A warm chocolate drink'],['CABIN','A small mountain shelter'],['LODGE','A place to stay near ski slopes'],['SKATE','Glide across ice'],['SLOPE','A tilted surface for skiing'],['DRIFT','A pile of windblown snow'],['WHITE','The usual color of fresh snow'],['POLAR','Relating to Earth’s extreme latitudes'],['NORTH','Direction toward the Arctic'],['STORM','Severe weather'],['WINDY','Weather with strong moving air'],['CLOUD','Visible mass of water droplets or ice crystals'],['BRISK','Refreshingly cold and energetic'],['CRISP','Cold, fresh air can feel like this'],['QUILT','A stitched warm blanket'],['PARKA','A heavy winter coat'],['FLASK','A portable drink container'],['ICING','A coating of ice or cake topping'],['CLEAR','A sky without clouds'],['DUSKY','Dim like early winter evenings'],['EMBER','A glowing piece of burning wood'],['FLAME','Visible part of a fire'],['HEATS','Makes warmer'],['MELTS','Changes from solid to liquid'],['THAWS','Becomes unfrozen'],['MOOSE','Large antlered animal of northern forests'],['BISON','Shaggy animal that can endure snow'],['RAVEN','Black bird seen in northern forests'],['TRACK','A footprint trail'],['TRAIL','A path through the woods'],['PINES','Evergreen trees'],['KNITS','Makes fabric using yarn and needles'],['CIDER','A warm spiced apple drink'],['SNOWY','Covered in snow'],['CHIME','A ringing sound like winter bells'],['HOODS','Head coverings on coats'],['SOCKS','Keep your feet warm'],['TREES','Evergreens often seen in snowy forests']].filter(x=>x[0].length===5&&x[1]);
-let pool=[],answer='',clue='',round=0,hints=0,attempts=0,misses=0,rows=[],current='',locked=false,usedHint=false,start=0,ticker,history=[],keyState={},mission='',team='';const rank={absent:1,present:2,correct:3};function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}function elapsed(){let s=Math.floor((Date.now()-start)/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}function show(id,on){$(id).classList.toggle('hidden',!on)}function begin(){team=$('player').value.trim();if(!team){$('player').focus();$('player').reportValidity();return;}pool=shuffle(words);round=hints=attempts=misses=0;history=[];mission=Math.random().toString(36).slice(2,8).toUpperCase();start=Date.now();clearInterval(ticker);ticker=setInterval(()=>$('clock').textContent=elapsed(),250);$('clock').textContent='00:00';$('hintCount').textContent='0';show('intro',false);show('finish',false);show('game',true);newRound()}function newRound(){document.activeElement?.blur();if(!pool.length)pool=shuffle(words);[answer,clue]=pool.pop();rows=[];current='';locked=usedHint=false;keyState={};$('progress').textContent=round+' / 5';$('roundTitle').textContent='Signal '+(round+1)+' of 5';$('message').textContent='';$('clue').textContent='';$('hint').disabled=false;show('next',false);render()}function score(guess,target){let a=target.split(''),out=Array(5).fill('absent');for(let i=0;i<5;i++)if(guess[i]===a[i]){out[i]='correct';a[i]=null}for(let i=0;i<5;i++)if(out[i]!=='correct'){let j=a.indexOf(guess[i]);if(j>=0){out[i]='present';a[j]=null}}return out}function render(){const board=$('board');board.replaceChildren();for(let r=0;r<6;r++){let line=document.createElement('div');line.className='line';for(let c=0;c<5;c++){let tile=document.createElement('div'),entry=rows[r],letter=entry?entry.guess[c]:r===rows.length?current[c]||'':'';tile.className='tile '+(entry?entry.colors[c]:'');tile.textContent=letter;tile.setAttribute('aria-label',letter+(entry?' '+entry.colors[c]:''));line.append(tile)}board.append(line)}document.querySelectorAll('[data-key]').forEach(b=>{b.classList.remove('correct','present','absent');if(keyState[b.dataset.key])b.classList.add(keyState[b.dataset.key]);b.disabled=locked})}function press(k){if(locked||$('game').classList.contains('hidden'))return;if(k==='ENTER'){if(current.length!==5){$('message').textContent='Enter five letters first.';return}let colors=score(current,answer);rows.push({guess:current,colors});attempts++;colors.forEach((v,i)=>{let l=current[i];if(!keyState[l]||rank[v]>rank[keyState[l]])keyState[l]=v});let won=current===answer;current='';if(won||rows.length===6){locked=true;$('hint').disabled=true;show('next',true);if(won){round++;history.push({colors:rows.map(r=>r.colors),won:true});$('progress').textContent=round+' / 5';$('message').textContent='Signal restored!';$('next').textContent=round===5?'See victory screen':'Next signal';if(round===5){finish();return}}else{misses++;history.push({colors:rows.map(r=>r.colors),won:false});$('message').textContent='The word was '+answer+'. Try a different signal.';$('next').textContent='Try a new word'}}else $('message').textContent=''}else if(k==='BACKSPACE'){current=current.slice(0,-1);$('message').textContent=''}else if(/^[A-Z]$/.test(k)&&current.length<5){current+=k;$('message').textContent=''}render()}for(let keys of ['QWERTYUIOP'.split(''),'ASDFGHJKL'.split(''),['ENTER',...'ZXCVBNM','BACKSPACE']]){let line=document.createElement('div');line.className='keys';keys.forEach(k=>{let b=document.createElement('button');b.dataset.key=k;b.textContent=k==='BACKSPACE'?'⌫':k;b.className=k.length>1?'wide':'';b.setAttribute('aria-label',k);b.onclick=()=>{press(k);b.blur()};line.append(b)});$('keyboard').append(line)}document.addEventListener('keydown',e=>{if($('game').classList.contains('hidden')||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT'||(e.target.tagName==='BUTTON'&&e.key==='Enter'))return;let k=e.key.toUpperCase();if(k==='ENTER'||k==='BACKSPACE'||/^[A-Z]$/.test(k)){e.preventDefault();press(k)}});$('hint').onclick=()=>{if(!usedHint){usedHint=true;hints++;$('hintCount').textContent=hints;$('clue').textContent='Clue: '+clue;$('hint').disabled=true;$('hint').blur()}};$('next').onclick=()=>round===5?finish():newRound();$('start').onclick=begin;$('again').onclick=()=>{show('finish',false);show('intro',true)};function finish(){clearInterval(ticker);show('game',false);show('finish',true);let time=elapsed();$('finalTime').textContent=time;$('finalHints').textContent=hints;let squares={correct:'🟩',present:'🟧',absent:'⬛'};$('resultText').textContent=`❄ OPERATION WHITEOUT — MISSION COMPLETE\nTeam: ${team}\nMission: ${mission}\nSignals: 5/5 | Time: ${time}\nGuesses: ${attempts} | Hints: ${hints} | Missed: ${misses}\n\n`+history.map((h,i)=>`Signal attempt ${i+1} ${h.won?'✓':'↻'}\n`+h.colors.map(r=>r.map(c=>squares[c]).join('')).join('\n')).join('\n\n');$('copyStatus').textContent=''}$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('resultText').textContent);$('copyStatus').textContent='Results copied!'}catch{$('copyStatus').textContent='Clipboard unavailable. Select the result text or take a screenshot.'}};for(let i=0;i<35;i++){let s=document.createElement('span');s.className='flake';s.textContent='❄';s.style.cssText=`left:${Math.random()*100}%;font-size:${8+Math.random()*15}px;animation-duration:${7+Math.random()*12}s;animation-delay:${-Math.random()*18}s`;$('snow').append(s)}
-</script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Operation Whiteout: Word Rescue</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: radial-gradient(ellipse at top, #354478, #1A234F 75%);
+        color: #edf6ff;
+        font: 16px system-ui, sans-serif;
+        min-height: 100vh;
+      }
+
+      main {
+        max-width: 650px;
+        margin: auto;
+        padding: 24px 16px 50px;
+        text-align: center;
+      }
+
+      h1 {
+        font-size: clamp(30px, 6vw, 48px);
+        margin: 8px 0;
+      }
+
+      h2 {
+        margin: 12px 0;
+      }
+
+      p {
+        line-height: 1.5;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      button {
+        cursor: pointer;
+        color: inherit;
+        background: #243d54;
+        border: 1px solid #55758c;
+        border-radius: 8px;
+        padding: 10px;
+        font-weight: 700;
+      }
+
+      button:hover {
+        filter: brightness(1.25);
+      }
+
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #9fe9ff;
+      }
+
+      button:disabled {
+        opacity: .5;
+        cursor: default;
+      }
+
+      .panel {
+        background: #1A234F;
+        border: 1px solid #46647c;
+        border-radius: 18px;
+        padding: 18px;
+        margin: 16px 0;
+      }
+
+      .stats {
+        display: flex;
+        justify-content: space-around;
+        gap: 8px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stats b {
+        display: block;
+        font-size: 22px;
+      }
+
+      .muted {
+        color: #bfd3e3;
+      }
+
+      .board {
+        display: grid;
+        gap: 6px;
+        justify-content: center;
+        margin: 18px auto;
+      }
+
+      .line {
+        display: flex;
+        gap: 6px;
+      }
+
+      .tile {
+        width: clamp(35px, 9vw, 52px);
+        height: clamp(38px, 9vw, 52px);
+        display: grid;
+        place-items: center;
+        border: 2px solid #52697c;
+        border-radius: 5px;
+        font-size: 25px;
+        font-weight: 800;
+      }
+
+      .correct {
+        background: #22B893 !important;
+        border-color: #22B893 !important;
+      }
+
+      .present {
+        background: #F6842C !important;
+        border-color: #F6842C !important;
+      }
+
+      .absent {
+        background: #344253 !important;
+        border-color: #526071 !important;
+      }
+
+      .keyboard {
+        display: grid;
+        gap: 5px;
+      }
+
+      .keys {
+        display: flex;
+        justify-content: center;
+        gap: 4px;
+      }
+
+      .keys button {
+        padding: 11px 0;
+        flex: 1;
+        max-width: 48px;
+        min-width: 0;
+      }
+
+      .keys .wide {
+        max-width: 74px;
+        flex: 1.5;
+        font-size: 12px;
+      }
+
+      .legend {
+        display: flex;
+        justify-content: center;
+        gap: 9px;
+        flex-wrap: wrap;
+        font-size: 13px;
+      }
+
+      .legend span {
+        padding: 5px 9px;
+        border-radius: 5px;
+      }
+
+      .actions {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .primary {
+        background: #22B893;
+        border-color: #22B893;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      #message {
+        min-height: 24px;
+        color: #ffe0a0;
+      }
+
+      #snow {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: -1;
+      }
+
+      .flake {
+        position: absolute;
+        top: -20px;
+        animation: fall linear infinite;
+        color: #d8f4ff;
+        opacity: .6;
+      }
+
+      @keyframes fall {
+        to {
+          transform: translateY(110vh);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .flake {
+          animation: none;
+          display: none;
+        }
+      }
+
+      #resultText {
+        white-space: pre-wrap;
+        text-align: left;
+        background: #0a1525;
+        padding: 14px;
+        border-radius: 8px;
+        overflow-wrap: anywhere;
+      }
+
+      .big {
+        font-size: 56px;
+      }
+
+      input {
+        width: 100%;
+        padding: 12px;
+        border-radius: 8px;
+        border: 1px solid #60788c;
+        background: #091426;
+        color: white;
+      }
+
+      small {
+        display: block;
+        margin-top: 8px;
+      }
+
+      .correct,
+      .present,
+      .primary {
+        color: #1A234F !important;
+      }
+
+      .team-rules {
+        text-align: left;
+        line-height: 1.55;
+        background: #273360;
+        padding: 16px;
+        border-radius: 12px;
+        border-left: 4px solid #F6842C;
+      }
+
+      .team-rules h3 {
+        margin: 0 0 8px;
+        color: #22B893;
+      }
+
+      .team-rules li {
+        margin: 8px 0;
+      }
+
+      .team-rules ol,
+      .team-rules ul {
+        padding-left: 22px;
+      }
+
+      #finish h2 {
+        color: #22B893;
+      }
+
+      h1 {
+        color: #fff;
+      }
+
+      .muted {
+        color: #d4e1fa;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="snow" aria-hidden="true"></div>
+    <main>
+      <div class="muted">KWS • WINTER SYMPOSIUM • WORD RESCUE</div>
+      <h1>❄ Operation: Whiteout</h1>
+      <p>Crack five secret words to restore the station's emergency signal.</p>
+
+      <section id="intro" class="panel">
+        <h2>Your mission</h2>
+        <p>Every mission draws five different winter-related words from a shared pool. You have six guesses per word. Green means correct letter and position, orange means correct letter in the wrong position, and gray means no remaining match.</p>
+        <p>Use your keyboard or the on-screen keys. A hint is available for each word. All five words must be solved to win; missed words can be retried with a new word.</p>
+        <div class="team-rules">
+          <h3>Choose your Typer</h3>
+          <p><b>Typer:</b> One person opens the game, shares their screen in Zoom, and enters the team's agreed-upon guesses. When the mission is complete, the Typer copies or screenshots the results and shares them in the main Zoom chat.</p>
+          <p>Everyone else helps solve the words. No other assigned roles are needed!</p>
+          <h3>Mission rules</h3>
+          <ol>
+            <li>Choose a team name and one Typer before pressing Start.</li>
+            <li>Discuss every guess together. The Typer submits only after the team agrees.</li>
+            <li>No search engines, AI, word solvers, or outside help. Built-in hints are allowed.</li>
+            <li>Solve all five signals. If you run out of guesses, a new word replaces the missed one.</li>
+            <li>When you win, share your results in Zoom. Fastest completion wins; fewer guesses, then fewer hints break equal-time ties.</li>
+          </ol>
+        </div>
+        <p></p>
+        <label for="player">Team name</label>
+        <input id="player" required maxlength="35" placeholder="Snow Squad">
+        <p>
+          <button class="primary" id="start">Start mission</button>
+        </p>
+        <small>One game per team • No login • Suggested play time: 15–25 minutes</small>
+      </section>
+
+      <section id="game" class="hidden">
+        <div class="panel stats">
+          <div>
+            <span class="muted">Restored</span>
+            <b id="progress">0 / 5</b>
+          </div>
+          <div>
+            <span class="muted">Elapsed</span>
+            <b id="clock">00:00</b>
+          </div>
+          <div>
+            <span class="muted">Hints</span>
+            <b id="hintCount">0</b>
+          </div>
+        </div>
+        <h2 id="roundTitle"></h2>
+        <div class="legend">
+          <span class="correct">✓ Exact</span>
+          <span class="present">↔ Elsewhere</span>
+          <span class="absent">– No match</span>
+        </div>
+        <div id="board" class="board" aria-label="Guess grid"></div>
+        <div id="message" role="status" aria-live="polite"></div>
+        <div id="keyboard" class="keyboard"></div>
+        <p class="actions">
+          <button id="hint">Reveal clue</button>
+          <button id="next" class="primary hidden">Continue mission</button>
+        </p>
+        <p id="clue" class="muted" aria-live="polite"></p>
+        <small>Any five-letter A–Z guess is accepted; there is no dictionary requirement.</small>
+      </section>
+
+      <section id="finish" class="panel hidden">
+        <div class="big">🏆</div>
+        <h2>MISSION COMPLETE!</h2>
+        <p>Emergency signal restored. Your team has escaped the whiteout!</p>
+        <div class="stats">
+          <div>Time<b id="finalTime"></b></div>
+          <div>Words<b>5 / 5</b></div>
+          <div>Hints<b id="finalHints"></b></div>
+        </div>
+        <p id="resultText"></p>
+        <div class="actions">
+          <button id="copy" class="primary">Copy results</button>
+          <button id="again">New randomized mission</button>
+        </div>
+        <p id="copyStatus" role="status"></p>
+        <small>Screenshot this screen or share your results in Zoom. Results are self-reported, not centrally recorded.</small>
+      </section>
+    </main>
+
+    <script>
+      const $ = id => document.getElementById(id);
+      const words = [
+        ['FROST', 'Ice crystals on a cold surface'],
+        ['SLEET', 'Ice pellets that fall from clouds'],
+        ['FLAKE', 'A single small piece of snow'],
+        ['CHILL', 'A sensation of cold'],
+        ['SCARF', 'Wrap this around your neck'],
+        ['GLOVE', 'Keeps each finger covered'],
+        ['BOOTS', 'Footwear for snowy trails'],
+        ['COCOA', 'A warm chocolate drink'],
+        ['CABIN', 'A small mountain shelter'],
+        ['LODGE', 'A place to stay near ski slopes'],
+        ['SKATE', 'Glide across ice'],
+        ['SLOPE', 'A tilted surface for skiing'],
+        ['DRIFT', 'A pile of windblown snow'],
+        ['WHITE', 'The usual color of fresh snow'],
+        ['POLAR', 'Relating to Earth’s extreme latitudes'],
+        ['NORTH', 'Direction toward the Arctic'],
+        ['STORM', 'Severe weather'],
+        ['WINDY', 'Weather with strong moving air'],
+        ['CLOUD', 'Visible mass of water droplets or ice crystals'],
+        ['BRISK', 'Refreshingly cold and energetic'],
+        ['CRISP', 'Cold, fresh air can feel like this'],
+        ['QUILT', 'A stitched warm blanket'],
+        ['PARKA', 'A heavy winter coat'],
+        ['FLASK', 'A portable drink container'],
+        ['ICING', 'A coating of ice or cake topping'],
+        ['CLEAR', 'A sky without clouds'],
+        ['DUSKY', 'Dim like early winter evenings'],
+        ['EMBER', 'A glowing piece of burning wood'],
+        ['FLAME', 'Visible part of a fire'],
+        ['HEATS', 'Makes warmer'],
+        ['MELTS', 'Changes from solid to liquid'],
+        ['THAWS', 'Becomes unfrozen'],
+        ['MOOSE', 'Large antlered animal of northern forests'],
+        ['BISON', 'Shaggy animal that can endure snow'],
+        ['RAVEN', 'Black bird seen in northern forests'],
+        ['TRACK', 'A footprint trail'],
+        ['TRAIL', 'A path through the woods'],
+        ['PINES', 'Evergreen trees'],
+        ['KNITS', 'Makes fabric using yarn and needles'],
+        ['CIDER', 'A warm spiced apple drink'],
+        ['SNOWY', 'Covered in snow'],
+        ['CHIME', 'A ringing sound like winter bells'],
+        ['HOODS', 'Head coverings on coats'],
+        ['SOCKS', 'Keep your feet warm'],
+        ['TREES', 'Evergreens often seen in snowy forests']
+      ].filter(x => x[0].length === 5 && x[1]);
+
+      let pool = [];
+      let answer = '';
+      let clue = '';
+      let round = 0;
+      let hints = 0;
+      let attempts = 0;
+      let misses = 0;
+      let rows = [];
+      let current = '';
+      let locked = false;
+      let usedHint = false;
+      let start = 0;
+      let ticker;
+      let history = [];
+      let keyState = {};
+      let mission = '';
+      let team = '';
+
+      const rank = { absent: 1, present: 2, correct: 3 };
+
+      function shuffle(a) {
+        a = [...a];
+        for (let i = a.length - 1; i > 0; i--) {
+          let j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function elapsed() {
+        let s = Math.floor((Date.now() - start) / 1000);
+        return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+      }
+
+      function show(id, on) {
+        $(id).classList.toggle('hidden', !on);
+      }
+
+      function begin() {
+        team = $('player').value.trim();
+        if (!team) {
+          $('player').focus();
+          $('player').reportValidity();
+          return;
+        }
+
+        pool = shuffle(words);
+        round = hints = attempts = misses = 0;
+        history = [];
+        mission = Math.random().toString(36).slice(2, 8).toUpperCase();
+        start = Date.now();
+        clearInterval(ticker);
+        ticker = setInterval(() => $('clock').textContent = elapsed(), 250);
+        $('clock').textContent = '00:00';
+        $('hintCount').textContent = '0';
+        show('intro', false);
+        show('finish', false);
+        show('game', true);
+        newRound();
+      }
+
+      function newRound() {
+        document.activeElement?.blur();
+        if (!pool.length) pool = shuffle(words);
+        [answer, clue] = pool.pop();
+        rows = [];
+        current = '';
+        locked = usedHint = false;
+        keyState = {};
+        $('progress').textContent = round + ' / 5';
+        $('roundTitle').textContent = 'Signal ' + (round + 1) + ' of 5';
+        $('message').textContent = '';
+        $('clue').textContent = '';
+        $('hint').disabled = false;
+        show('next', false);
+        render();
+      }
+
+      function score(guess, target) {
+        let a = target.split('');
+        let out = Array(5).fill('absent');
+
+        for (let i = 0; i < 5; i++) {
+          if (guess[i] === a[i]) {
+            out[i] = 'correct';
+            a[i] = null;
+          }
+        }
+
+        for (let i = 0; i < 5; i++) {
+          if (out[i] !== 'correct') {
+            let j = a.indexOf(guess[i]);
+            if (j >= 0) {
+              out[i] = 'present';
+              a[j] = null;
+            }
+          }
+        }
+
+        return out;
+      }
+
+      function render() {
+        const board = $('board');
+        board.replaceChildren();
+
+        for (let r = 0; r < 6; r++) {
+          let line = document.createElement('div');
+          line.className = 'line';
+
+          for (let c = 0; c < 5; c++) {
+            let tile = document.createElement('div');
+            let entry = rows[r];
+            let letter = entry
+              ? entry.guess[c]
+              : r === rows.length
+                ? current[c] || ''
+                : '';
+
+            tile.className = 'tile ' + (entry ? entry.colors[c] : '');
+            tile.textContent = letter;
+            tile.setAttribute('aria-label', letter + (entry ? ' ' + entry.colors[c] : ''));
+            line.append(tile);
+          }
+
+          board.append(line);
+        }
+
+        document.querySelectorAll('[data-key]').forEach(b => {
+          b.classList.remove('correct', 'present', 'absent');
+          if (keyState[b.dataset.key]) b.classList.add(keyState[b.dataset.key]);
+          b.disabled = locked;
+        });
+      }
+
+      function press(k) {
+        if (locked || $('game').classList.contains('hidden')) return;
+
+        if (k === 'ENTER') {
+          if (current.length !== 5) {
+            $('message').textContent = 'Enter five letters first.';
+            return;
+          }
+
+          let colors = score(current, answer);
+          rows.push({ guess: current, colors });
+          attempts++;
+
+          colors.forEach((v, i) => {
+            let l = current[i];
+            if (!keyState[l] || rank[v] > rank[keyState[l]]) keyState[l] = v;
+          });
+
+          let won = current === answer;
+          current = '';
+
+          if (won || rows.length === 6) {
+            locked = true;
+            $('hint').disabled = true;
+            show('next', true);
+
+            if (won) {
+              round++;
+              history.push({ colors: rows.map(r => r.colors), won: true });
+              $('progress').textContent = round + ' / 5';
+              $('message').textContent = 'Signal restored!';
+              $('next').textContent = round === 5 ? 'See victory screen' : 'Next signal';
+
+              if (round === 5) {
+                finish();
+                return;
+              }
+            } else {
+              misses++;
+              history.push({ colors: rows.map(r => r.colors), won: false });
+              $('message').textContent = 'The word was ' + answer + '. Try a different signal.';
+              $('next').textContent = 'Try a new word';
+            }
+          } else {
+            $('message').textContent = '';
+          }
+        } else if (k === 'BACKSPACE') {
+          current = current.slice(0, -1);
+          $('message').textContent = '';
+        } else if (/^[A-Z]$/.test(k) && current.length < 5) {
+          current += k;
+          $('message').textContent = '';
+        }
+
+        render();
+      }
+
+      for (let keys of [
+        'QWERTYUIOP'.split(''),
+        'ASDFGHJKL'.split(''),
+        ['ENTER', ...'ZXCVBNM', 'BACKSPACE']
+      ]) {
+        let line = document.createElement('div');
+        line.className = 'keys';
+
+        keys.forEach(k => {
+          let b = document.createElement('button');
+          b.dataset.key = k;
+          b.textContent = k === 'BACKSPACE' ? '⌫' : k;
+          b.className = k.length > 1 ? 'wide' : '';
+          b.setAttribute('aria-label', k);
+          b.onclick = () => {
+            press(k);
+            b.blur();
+          };
+          line.append(b);
+        });
+
+        $('keyboard').append(line);
+      }
+
+      document.addEventListener('keydown', e => {
+        if (
+          $('game').classList.contains('hidden') ||
+          e.ctrlKey ||
+          e.metaKey ||
+          e.altKey ||
+          e.target.tagName === 'INPUT' ||
+          (e.target.tagName === 'BUTTON' && e.key === 'Enter')
+        ) return;
+
+        let k = e.key.toUpperCase();
+        if (k === 'ENTER' || k === 'BACKSPACE' || /^[A-Z]$/.test(k)) {
+          e.preventDefault();
+          press(k);
+        }
+      });
+
+      $('hint').onclick = () => {
+        if (!usedHint) {
+          usedHint = true;
+          hints++;
+          $('hintCount').textContent = hints;
+          $('clue').textContent = 'Clue: ' + clue;
+          $('hint').disabled = true;
+          $('hint').blur();
+        }
+      };
+
+      $('next').onclick = () => round === 5 ? finish() : newRound();
+      $('start').onclick = begin;
+      $('again').onclick = () => {
+        show('finish', false);
+        show('intro', true);
+      };
+
+      function finish() {
+        clearInterval(ticker);
+        show('game', false);
+        show('finish', true);
+
+        let time = elapsed();
+        $('finalTime').textContent = time;
+        $('finalHints').textContent = hints;
+
+        let squares = { correct: '🟩', present: '🟧', absent: '⬛' };
+        $('resultText').textContent = `❄ OPERATION WHITEOUT — MISSION COMPLETE\nTeam: ${team}\nMission: ${mission}\nSignals: 5/5 | Time: ${time}\nGuesses: ${attempts} | Hints: ${hints} | Missed: ${misses}\n\n` +
+          history.map((h, i) => `Signal attempt ${i + 1} ${h.won ? '✓' : '↻'}\n` +
+            h.colors.map(r => r.map(c => squares[c]).join('')).join('\n')).join('\n\n');
+
+        $('copyStatus').textContent = '';
+      }
+
+      $('copy').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText($('resultText').textContent);
+          $('copyStatus').textContent = 'Results copied!';
+        } catch {
+          $('copyStatus').textContent = 'Clipboard unavailable. Select the result text or take a screenshot.';
+        }
+      };
+
+      for (let i = 0; i < 35; i++) {
+        let s = document.createElement('span');
+        s.className = 'flake';
+        s.textContent = '❄';
+        s.style.cssText = `left:${Math.random() * 100}%;font-size:${8 + Math.random() * 15}px;animation-duration:${7 + Math.random() * 12}s;animation-delay:${-Math.random() * 18}s`;
+        $('snow').append(s);
+      }
+    </script>
+  </body>
+</html>
